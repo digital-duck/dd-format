@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dd-format"
+version = "0.1.0"
+authors = [
+  { name="Digital Duck & Dog Team", email="info@digitalduck.org" },
+]
+description = "Abstraction layer for formatting documents from markdown to HTML, PDF, and DOCX."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "fpdf2>=2.7",
+    "click>=8.0",
+]
+
+[project.optional-dependencies]
+docx = ["python-docx>=1.0"]
+all  = ["python-docx>=1.0"]
+
+[project.urls]
+"Homepage" = "https://github.com/digital-duck/dd-format"
+
+[project.scripts]
+dd-format = "dd_format.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["dd_format*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
