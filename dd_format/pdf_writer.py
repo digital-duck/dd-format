@@ -5,8 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def markdown_to_pdf(md_text: str, output_path: str, title: str = "") -> Path:
-    """Write *md_text* (simple markdown) to a PDF at *output_path*.
+def markdown_to_pdf(md_text: str, output_path: str, title: str = "", engine: str = "fpdf") -> Path:
+    """Write *md_text* to a PDF at *output_path*.
+
+    ``engine`` picks how:
+
+    - ``"fpdf"`` (default): fpdf2, no other tools; plain text only (Latin-1 font: no CJK, tables or diagrams).
+    - ``"chromium"``: markdown -> HTML (tables, links, Mermaid diagrams, CJK) -> headless Chromium/Chrome.
+    - ``"pandoc"``: pandoc + XeLaTeX (CJK, table grid lines, contents); see `dd_format.pandoc_pdf` for its options.
+
+    The rest of this docstring is about the ``"fpdf"`` engine.
 
     Supports: headings (# / ## / ###), bullet lists (- / *),
     fenced code blocks, and plain paragraphs.
@@ -25,6 +33,8 @@ def markdown_to_pdf(md_text: str, output_path: str, title: str = "") -> Path:
     Path
         The output file path.
     """
+    if engine != "fpdf":
+        return _other_engine(md_text, output_path, title, engine)
     from fpdf import FPDF  # type: ignore
 
     pdf = FPDF()
@@ -83,3 +93,34 @@ def markdown_to_pdf(md_text: str, output_path: str, title: str = "") -> Path:
     out = Path(output_path)
     pdf.output(str(out))
     return out
+
+
+def _other_engine(md_text: str, output_path: str, title: str, engine: str) -> Path:
+    import tempfile
+
+    if engine == "chromium":
+        from dd_format.html_pdf import html_to_pdf
+        from dd_format.md_html import convert
+
+        from dd_format.html_pdf import HtmlToPdfError
+
+        html = convert(md_text, title, "none", "light")
+        last: Exception | None = None
+        # A snap-packaged browser reads only visible folders under $HOME, not /tmp: try the system temp folder first, then the home folder.
+        for make in (lambda: tempfile.TemporaryDirectory(), lambda: tempfile.TemporaryDirectory(prefix="dd-format-", dir=Path.home())):
+            with make() as tmp:
+                page = Path(tmp) / "page.html"
+                page.write_text(html, encoding="utf-8")
+                try:
+                    return html_to_pdf(page, Path(output_path), wait_ms=15000)
+                except HtmlToPdfError as e:
+                    last = e
+        raise last
+    if engine == "pandoc":
+        from dd_format.pandoc_pdf import markdown_to_pdf_pandoc
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "doc.md"
+            src.write_text((f"# {title}\n\n" if title else "") + md_text, encoding="utf-8")
+            return markdown_to_pdf_pandoc(src, output_path)
+    raise ValueError(f"unknown engine {engine!r}: choose fpdf, chromium or pandoc")

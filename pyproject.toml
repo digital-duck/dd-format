@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dd-format"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
   { name="Digital Duck & Dog Team", email="info@digitalduck.org" },
 ]
-description = "Abstraction layer for formatting documents from markdown to HTML, PDF, and DOCX."
+description = "Abstraction layer for formatting documents: markdown to HTML (tables, Mermaid), PDF (fpdf2, Chromium or pandoc) and DOCX; HTML to PDF."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
